@@ -23,6 +23,10 @@ Copy `.env.local.example` to `.env.local` and fill in:
 | `ANTHROPIC_API_KEY` | Server-side only — never use `NEXT_PUBLIC_` prefix |
 | `NEXT_PUBLIC_SITE_URL` | Full URL including `https://` |
 | `NEXT_PUBLIC_CALENDLY_URL` | Booking link used in CTA buttons |
+| `STRIPE_SECRET_KEY` | Server-side only; test-mode key outside production |
+| `STRIPE_WEBHOOK_SECRET` | Signing secret for `/api/stripe-webhook` |
+| `STRIPE_PRICE_CHESS`, `STRIPE_PRICE_GROWTH` | Stripe Price IDs for the monthly plans |
+| `NEXT_PUBLIC_STRIPE_PORTAL_URL` | Optional Stripe customer portal login link |
 
 ## Architecture
 
@@ -45,6 +49,8 @@ All Claude calls are **server-side only**. `ANTHROPIC_API_KEY` never reaches the
 
 - `pages/api/chat.ts` — chatbot proxy. Accepts `POST { messages: Message[] }`, strips history to last 10 turns, returns `{ reply }`. Used by `ChatBot.tsx`.
 - `pages/api/generate.ts` — chess-club-hub content endpoint. Accepts `POST { type: ContentType, club: string, data: {...} }`, dispatches to the matching `lib/chess-hub.ts` function. Called by the external chess-club-hub platform.
+- `pages/api/checkout.ts` — Stripe Checkout. Accepts `POST { plan: 'chess' | 'growth' }`, creates a subscription Checkout session using the Price ID from env, returns `{ url }`. Prices are never taken from the client.
+- `pages/api/stripe-webhook.ts` — verifies the Stripe signature on the raw body (body parser off) and hands events to `lib/stripe-events.ts`.
 
 ### Type system
 

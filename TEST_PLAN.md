@@ -177,3 +177,23 @@ Tests should run on:
 - Monitor coverage trends
 - Remove obsolete test cases
 - Review and refactor annually
+
+## Stripe checkout — release checklist
+
+Automated (run with `npm test`):
+- `__tests__/lib/stripe.test.ts` — plan validation, price IDs from env, client setup, site URL.
+- `__tests__/lib/stripe-events.test.ts` — paid, unpaid, failed-payment, cancelled and ignored events.
+- `__tests__/pages/api/checkout.test.ts` — method/size/rate limits, unknown plans, missing config, session parameters, client-supplied prices ignored, Host header ignored, no Stripe error leakage.
+- `__tests__/pages/api/stripe-webhook.test.ts` — real Stripe signatures (no network): valid, forged, tampered, replayed, missing secret, handler failure, body size cap.
+- `__tests__/components/CheckoutButton.test.tsx` — redirect, loading state, error state.
+
+Manual, in Stripe **test mode** on a Vercel preview, before release:
+1. Set the Stripe env vars on the preview environment only (test keys and test Price IDs).
+2. Run `stripe listen --forward-to <preview-url>/api/stripe-webhook` or add the preview URL as a test webhook endpoint.
+3. Subscribe to each plan with card `4242 4242 4242 4242` → lands on `/checkout/success`; webhook logs `subscription_started`.
+4. Use card `4000 0000 0000 9995` (declined) → error shown on Stripe's page, no subscription created.
+5. Use card `4000 0025 0000 3155` (3D Secure) → authentication step completes.
+6. Press back on Stripe's page → lands on `/checkout/cancel`, no charge.
+7. Cancel the test subscription in the Dashboard → webhook logs `subscription_cancelled`.
+8. `stripe trigger invoice.payment_failed` → webhook logs `payment_failed`.
+9. Only after all pass: add live keys and live Price IDs to Production.
