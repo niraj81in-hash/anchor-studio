@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import type { PlanId } from '@/lib/stripe';
+import type { BillingInterval } from '@/lib/pricing';
 
 interface Props {
   plan: PlanId;
+  interval?: BillingInterval;
   label?: string;
   className?: string;
 }
 
 // Starts a Stripe-hosted Checkout session for one plan and redirects to it.
-export default function CheckoutButton({ plan, label = 'Subscribe', className }: Props) {
+export default function CheckoutButton({ plan, interval = 'monthly', label = 'Subscribe', className }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -19,7 +21,7 @@ export default function CheckoutButton({ plan, label = 'Subscribe', className }:
       const res = await fetch('/api/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan }),
+        body: JSON.stringify({ plan, interval }),
       });
       const data = (await res.json()) as { url?: string; error?: string };
       if (!res.ok || !data.url) {

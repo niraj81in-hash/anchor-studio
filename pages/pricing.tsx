@@ -1,11 +1,15 @@
+import { useState } from 'react';
 import Head from 'next/head';
 import Nav from '@/components/Nav';
 import Footer from '@/components/Footer';
 import ChatBot from '@/components/ChatBot';
 import CheckoutButton from '@/components/CheckoutButton';
+import BillingToggle from '@/components/BillingToggle';
+import { formatPlanPrice, type BillingInterval } from '@/lib/pricing';
 import { SITE, PRICING } from '@/lib/config';
 
 export default function Pricing() {
+  const [interval, setBillingInterval] = useState<BillingInterval>('monthly');
   return (
     <>
       <Head>
@@ -21,8 +25,11 @@ export default function Pricing() {
         <p className="text-mid mt-4 text-[1rem]">Founding-client rates are locked in for as long as you stay. Not sure which plan fits? Book a free 30-minute strategy call first.</p>
 
           {/* Plans */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mt-12">
-            {PRICING.map(plan => (
+          <div className="mt-10"><BillingToggle value={interval} onChange={setBillingInterval} /></div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mt-8">
+            {PRICING.map(plan => {
+              const display = formatPlanPrice(plan, interval);
+              return (
               <div key={plan.name} data-testid={`plan-${plan.name}`}
                    className={`rounded-xl border p-7 flex flex-col relative ${plan.popular ? 'bg-ink border-ink' : 'bg-white border-rule'}`}>
                 {plan.popular && (
@@ -31,10 +38,12 @@ export default function Pricing() {
                   </span>
                 )}
                 <div className={`text-[0.72rem] font-semibold uppercase tracking-widest mb-2 ${plan.popular ? 'text-white/45' : 'text-mid'}`}>{plan.name}</div>
-                {plan.price && (
-                  <div className={`text-[2rem] font-serif font-medium mb-1 ${plan.popular ? 'text-white' : 'text-ink'}`}>{plan.price}</div>
+                {display && (
+                  <>
+                    <div className={`text-[2rem] font-serif font-medium mb-1 ${plan.popular ? 'text-white' : 'text-ink'}`}>{display.amount}</div>
+                    <div className={`text-[0.85rem] mb-5 ${plan.popular ? 'text-white/60' : 'text-mid'}`}>{display.note}</div>
+                  </>
                 )}
-                <div className={`text-[0.85rem] mb-5 ${plan.popular ? 'text-white/60' : 'text-mid'}`}>Billed monthly through Stripe.</div>
                 <ul className="flex flex-col gap-2 flex-1 mb-6">
                   {plan.features.map(f => (
                     <li key={f} className={`flex gap-2 items-start text-[0.85rem] ${plan.popular ? 'text-white/65' : 'text-mid'}`}>
@@ -43,9 +52,10 @@ export default function Pricing() {
                     </li>
                   ))}
                 </ul>
-                {plan.planId && <CheckoutButton plan={plan.planId} label={`Subscribe to ${plan.name} →`} />}
+                {plan.planId && <CheckoutButton plan={plan.planId} interval={interval} label={`Subscribe to ${plan.name} →`} />}
               </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* Calendly Embed */}

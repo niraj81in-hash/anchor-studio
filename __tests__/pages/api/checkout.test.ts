@@ -34,6 +34,8 @@ describe('/api/checkout', () => {
     process.env.STRIPE_SECRET_KEY = 'sk_test_dummy';
     process.env.STRIPE_PRICE_CHESS = 'price_chess123';
     process.env.STRIPE_PRICE_GROWTH = 'price_growth456';
+    process.env.STRIPE_PRICE_CHESS_QUARTERLY = 'price_chessq';
+    process.env.STRIPE_PRICE_GROWTH_QUARTERLY = 'price_growthq';
     process.env.NEXT_PUBLIC_SITE_URL = 'https://www.getanchorstudio.com';
     createSession.mockResolvedValue({ id: 'cs_test_1', url: 'https://checkout.stripe.com/c/pay/cs_test_1' });
     jest.spyOn(console, 'error').mockImplementation(() => {});
@@ -101,9 +103,32 @@ describe('/api/checkout', () => {
       line_items: [{ price: 'price_growth456', quantity: 1 }],
       success_url: 'https://www.getanchorstudio.com/checkout/success?session_id={CHECKOUT_SESSION_ID}',
       cancel_url: 'https://www.getanchorstudio.com/checkout/cancel?plan=growth',
-      metadata: { plan: 'growth' },
-      subscription_data: { metadata: { plan: 'growth' } },
+      metadata: { plan: 'growth', interval: 'monthly' },
+      subscription_data: { metadata: { plan: 'growth', interval: 'monthly' } },
     }));
+  });
+
+  it('uses the quarterly Price when quarterly billing is chosen', async () => {
+    const { req, res } = post({ plan: 'chess', interval: 'quarterly' });
+    await handler(req, res);
+    expect(res._getStatusCode()).toBe(200);
+    const args = createSession.mock.calls[0][0];
+    expect(args.line_items).toEqual([{ price: 'price_chessq', quantity: 1 }]);
+    expect(args.metadata).toEqual({ plan: 'chess', interval: 'quarterly' });
+  });
+
+  it.each(['yearly', 'QUARTERLY', 3, null])('rejects an unknown billing interval (%p)', async interval => {
+    const { req, res } = post({ plan: 'chess', interval });
+    await handler(req, res);
+    expect(res._getStatusCode()).toBe(400);
+    expect(createSession).not.toHaveBeenCalled();
+  });
+
+  it('returns 503 when the quarterly Price is not configured', async () => {
+    delete process.env.STRIPE_PRICE_GROWTH_QUARTERLY;
+    const { req, res } = post({ plan: 'growth', interval: 'quarterly' });
+    await handler(req, res);
+    expect(res._getStatusCode()).toBe(503);
   });
 
   it('ignores a client-supplied price and uses only the configured one', async () => {

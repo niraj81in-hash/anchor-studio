@@ -1,4 +1,5 @@
 import Stripe from 'stripe';
+import type { BillingInterval } from '@/lib/pricing';
 
 // ── Stripe (server-side only) ────────────────────────────────────────
 // STRIPE_SECRET_KEY never uses the NEXT_PUBLIC_ prefix and never reaches the
@@ -7,19 +8,20 @@ import Stripe from 'stripe';
 export const PLAN_IDS = ['chess', 'growth'] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
 
-// Each plan maps to a Stripe Price ID held in an environment variable, so
-// prices are managed in the Stripe Dashboard and never hardcoded here.
-const PLAN_PRICE_ENV: Record<PlanId, string> = {
-  chess: 'STRIPE_PRICE_CHESS',
-  growth: 'STRIPE_PRICE_GROWTH',
+// Each plan and billing interval maps to a Stripe Price ID held in an
+// environment variable, so prices are managed in the Stripe Dashboard and
+// never hardcoded here. Quarterly Prices are recurring every 3 months.
+const PLAN_PRICE_ENV: Record<PlanId, Record<BillingInterval, string>> = {
+  chess: { monthly: 'STRIPE_PRICE_CHESS', quarterly: 'STRIPE_PRICE_CHESS_QUARTERLY' },
+  growth: { monthly: 'STRIPE_PRICE_GROWTH', quarterly: 'STRIPE_PRICE_GROWTH_QUARTERLY' },
 };
 
 export function isPlanId(value: unknown): value is PlanId {
   return typeof value === 'string' && (PLAN_IDS as readonly string[]).includes(value);
 }
 
-export function getPriceId(plan: PlanId): string | undefined {
-  const id = process.env[PLAN_PRICE_ENV[plan]];
+export function getPriceId(plan: PlanId, interval: BillingInterval = 'monthly'): string | undefined {
+  const id = process.env[PLAN_PRICE_ENV[plan][interval]];
   return id && id.startsWith('price_') ? id : undefined;
 }
 

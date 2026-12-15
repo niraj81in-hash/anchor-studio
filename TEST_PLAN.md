@@ -182,14 +182,16 @@ Tests should run on:
 
 Automated (run with `npm test`):
 - `__tests__/lib/stripe.test.ts` — plan validation, price IDs from env, client setup, site URL.
-- `__tests__/lib/stripe-events.test.ts` — paid, unpaid, failed-payment, cancelled and ignored events.
+- `__tests__/lib/stripe-events.test.ts` — team notice and client welcome email on a paid checkout, retries reuse idempotency keys, missing client email, email service not set up, email failure triggers a retry, unpaid/failed/cancelled/ignored events.
 - `__tests__/pages/api/checkout.test.ts` — method/size/rate limits, unknown plans, missing config, session parameters, client-supplied prices ignored, Host header ignored, no Stripe error leakage.
 - `__tests__/pages/api/stripe-webhook.test.ts` — real Stripe signatures (no network): valid, forged, tampered, replayed, missing secret, handler failure, body size cap.
 - `__tests__/components/CheckoutButton.test.tsx` — redirect, loading state, error state.
-- `__tests__/pages/pricing.test.tsx` — each plan shows its price and Subscribe button; call booking still offered.
+- `__tests__/pages/pricing.test.tsx` — each plan shows its price and Subscribe button; quarterly toggle changes prices and checkout choice; call booking still offered.
+- `__tests__/lib/pricing.test.ts` — 20% quarterly discount math and price formatting.
+- `__tests__/lib/email.test.ts` — Resend request shape, idempotency key, missing key, provider errors, address checks.
 
 Manual, in Stripe **test mode** on a Vercel preview, before release:
-1. Set the Stripe env vars on the preview environment only (test keys and test Price IDs).
+1. Set the Stripe env vars on the preview environment only (test keys and test Price IDs: monthly Prices every month, quarterly Prices every 3 months at $960 and $2,160). Set the Resend key, verify getanchorstudio.com in Resend, and set the onboarding questionnaire link.
 2. Run `stripe listen --forward-to <preview-url>/api/stripe-webhook` or add the preview URL as a test webhook endpoint.
 3. Subscribe to each plan with card `4242 4242 4242 4242` → lands on `/checkout/success`; webhook logs `subscription_started`.
 4. Use card `4000 0000 0000 9995` (declined) → error shown on Stripe's page, no subscription created.

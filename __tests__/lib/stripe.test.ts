@@ -30,6 +30,21 @@ describe('lib/stripe', () => {
       expect(getPriceId('growth')).toBe('price_growth456');
     });
 
+    it('reads the quarterly price IDs separately', () => {
+      process.env.STRIPE_PRICE_CHESS = 'price_chess123';
+      process.env.STRIPE_PRICE_CHESS_QUARTERLY = 'price_chessq';
+      process.env.STRIPE_PRICE_GROWTH_QUARTERLY = 'price_growthq';
+      expect(getPriceId('chess', 'quarterly')).toBe('price_chessq');
+      expect(getPriceId('growth', 'quarterly')).toBe('price_growthq');
+      expect(getPriceId('chess', 'monthly')).toBe('price_chess123');
+    });
+
+    it('does not fall back to the monthly price when the quarterly one is missing', () => {
+      process.env.STRIPE_PRICE_CHESS = 'price_chess123';
+      delete process.env.STRIPE_PRICE_CHESS_QUARTERLY;
+      expect(getPriceId('chess', 'quarterly')).toBeUndefined();
+    });
+
     it('returns undefined when the variable is missing', () => {
       delete process.env.STRIPE_PRICE_CHESS;
       expect(getPriceId('chess')).toBeUndefined();

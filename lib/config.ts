@@ -31,7 +31,7 @@ export const SERVICES: Service[] = [
 export const PRICING: PricingPlan[] = [
   {
     name: 'Chess',
-    price: '$400/mo',
+    monthlyPrice: 400,
     planId: 'chess',
     features: [
       'Monthly club newsletter',
@@ -43,7 +43,7 @@ export const PRICING: PricingPlan[] = [
   },
   {
     name: 'Growth',
-    price: '$900/mo',
+    monthlyPrice: 900,
     planId: 'growth',
     popular: true,
     features: [

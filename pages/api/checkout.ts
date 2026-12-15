@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getPriceId, getSiteUrl, getStripe, isPlanId } from '@/lib/stripe';
+import { isBillingInterval, type BillingInterval } from '@/lib/pricing';
 import {
   checkRateLimit,
   getRateLimitKey,
@@ -12,7 +13,7 @@ export interface CheckoutResponse {
   error?: string;
 }
 
-// POST { plan: 'chess' | 'growth' } → { url } of a Stripe-hosted Checkout page.
+// POST { plan: 'chess' | 'growth', interval?: 'monthly' | 'quarterly' } → { url } of a Stripe-hosted Checkout page.
 // The browser redirects to that URL; card details never touch this server.
 export default async function handler(
   req: NextApiRequest,
@@ -34,14 +35,20 @@ export default async function handler(
     return res.status(429).json({ error: 'Too many requests. Please try again later.' });
   }
 
-  const plan = (req.body as { plan?: unknown } | undefined)?.plan;
+  const body = (req.body ?? {}) as { plan?: unknown; interval?: unknown };
+  const { plan } = body;
   if (!isPlanId(plan)) {
     return res.status(400).json({ error: 'Unknown plan' });
   }
 
-  const priceId = getPriceId(plan);
+  if (body.interval !== undefined && !isBillingInterval(body.interval)) {
+    return res.status(400).json({ error: 'Unknown billing interval' });
+  }
+  const interval: BillingInterval = body.interval ?? 'monthly';
+
+  const priceId = getPriceId(plan, interval);
   if (!process.env.STRIPE_SECRET_KEY || !priceId) {
-    console.error('Stripe checkout is not configured for plan', plan);
+    console.error('Stripe checkout is not configured for', plan, interval);
     return res.status(503).json({ error: 'Checkout is not available right now' });
   }
 
@@ -55,8 +62,8 @@ export default async function handler(
       cancel_url: `${siteUrl}/checkout/cancel?plan=${plan}`,
       allow_promotion_codes: true,
       billing_address_collection: 'auto',
-      metadata: { plan },
-      subscription_data: { metadata: { plan } },
+      metadata: { plan, interval },
+      subscription_data: { metadata: { plan, interval } },
     });
 
     if (!session.url) {

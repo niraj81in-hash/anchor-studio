@@ -45,6 +45,7 @@ describe('/api/stripe-webhook', () => {
     resetStripeClientForTests();
     process.env.STRIPE_SECRET_KEY = 'sk_test_dummy';
     process.env.STRIPE_WEBHOOK_SECRET = WEBHOOK_SECRET;
+    delete process.env.RESEND_API_KEY;
     jest.spyOn(console, 'info').mockImplementation(() => {});
     jest.spyOn(console, 'warn').mockImplementation(() => {});
     jest.spyOn(console, 'error').mockImplementation(() => {});
@@ -86,7 +87,7 @@ describe('/api/stripe-webhook', () => {
     await handler(makeReq(body, { 'stripe-signature': header }), res);
 
     expect(res._getStatusCode()).toBe(200);
-    expect(JSON.parse(res._getData())).toEqual({ received: true, handled: true, action: 'subscription_started' });
+    expect(JSON.parse(res._getData())).toEqual({ received: true, handled: true, action: 'subscription_started', emails: 'skipped' });
     expect(spy).toHaveBeenCalledWith(expect.objectContaining({ id: 'evt_test_1', type: 'checkout.session.completed' }));
   });
 

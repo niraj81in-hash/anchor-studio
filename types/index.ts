@@ -62,6 +62,8 @@ export interface Service {
 export interface PricingPlan {
   name: string;
   price?: string;
+  /** Monthly price in whole US dollars; quarterly is derived (lib/pricing.ts). */
+  monthlyPrice?: number;
   /** Stripe plan key; when set, the plan card shows a Subscribe button. */
   planId?: 'chess' | 'growth';
   features: string[];

@@ -28,7 +28,7 @@ describe('CheckoutButton', () => {
     await waitFor(() => expect(assign).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/cs_test_1'));
     expect(global.fetch).toHaveBeenCalledWith('/api/checkout', expect.objectContaining({
       method: 'POST',
-      body: JSON.stringify({ plan: 'chess' }),
+      body: JSON.stringify({ plan: 'chess', interval: 'monthly' }),
     }));
   });
 
