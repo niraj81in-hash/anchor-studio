@@ -1,27 +1,69 @@
+import { useState } from 'react';
 import Head from 'next/head';
 import Nav from '@/components/Nav';
 import Footer from '@/components/Footer';
 import ChatBot from '@/components/ChatBot';
-import { SITE } from '@/lib/config';
+import CheckoutButton from '@/components/CheckoutButton';
+import BillingToggle from '@/components/BillingToggle';
+import OneTimeServices from '@/components/OneTimeServices';
+import { formatPlanPrice, type BillingInterval } from '@/lib/pricing';
+import { SITE, PRICING, ONE_TIME_SERVICES } from '@/lib/config';
 
 export default function Pricing() {
+  const [interval, setBillingInterval] = useState<BillingInterval>('monthly');
   return (
     <>
       <Head>
-        <title>Request Pricing — Anchor Studio</title>
-        <meta name="description" content="Every business is different. Let's find the right plan for yours. Book a free strategy call to discuss custom pricing." />
+        <title>Pricing — Anchor Studio</title>
+        <meta name="description" content="Founding-client pricing for chess organizations and education businesses. Subscribe monthly and cancel anytime, or book a free strategy call first." />
       </Head>
       <Nav />
 
       <section className="bg-warm min-h-screen pt-32 pb-20 px-[6%]">
         <div className="max-w-5xl mx-auto">
-<p className="text-[0.72rem] font-medium uppercase tracking-widest text-teal mb-3">Request Pricing</p>
-        <h1 className="font-serif text-[clamp(2rem,4vw,3.5rem)] text-ink tracking-tight">Every business is different. Let&apos;s find the right plan for yours.</h1>
-        <p className="text-mid mt-4 text-[1rem]">Book a free 30-minute strategy call. We&apos;ll discuss your goals and create a custom plan — no pressure, no pitch.</p>
+<p className="text-[0.72rem] font-medium uppercase tracking-widest text-teal mb-3">Founding-client pricing</p>
+        <h1 className="font-serif text-[clamp(2rem,4vw,3.5rem)] text-ink tracking-tight">Simple monthly plans. Cancel anytime.</h1>
+        <p className="text-mid mt-4 text-[1rem]">Founding-client rates are locked in for as long as you stay. Not sure which plan fits? Book a free 30-minute strategy call first.</p>
+
+          {/* Plans */}
+          <div className="mt-10"><BillingToggle value={interval} onChange={setBillingInterval} /></div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mt-8">
+            {PRICING.map(plan => {
+              const display = formatPlanPrice(plan, interval);
+              return (
+              <div key={plan.name} data-testid={`plan-${plan.name}`}
+                   className={`rounded-xl border p-7 flex flex-col relative ${plan.popular ? 'bg-ink border-ink' : 'bg-white border-rule'}`}>
+                {plan.popular && (
+                  <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-teal text-white text-[0.68rem] font-semibold px-3 py-0.5 rounded-full uppercase tracking-wider whitespace-nowrap">
+                    Most Popular
+                  </span>
+                )}
+                <div className={`text-[0.72rem] font-semibold uppercase tracking-widest mb-2 ${plan.popular ? 'text-white/45' : 'text-mid'}`}>{plan.name}</div>
+                {display && (
+                  <>
+                    <div className={`text-[2rem] font-serif font-medium mb-1 ${plan.popular ? 'text-white' : 'text-ink'}`}>{display.amount}</div>
+                    <div className={`text-[0.85rem] mb-5 ${plan.popular ? 'text-white/60' : 'text-mid'}`}>{display.note}</div>
+                  </>
+                )}
+                <ul className="flex flex-col gap-2 flex-1 mb-6">
+                  {plan.features.map(f => (
+                    <li key={f} className={`flex gap-2 items-start text-[0.85rem] ${plan.popular ? 'text-white/65' : 'text-mid'}`}>
+                      <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[0.6rem] font-bold mt-0.5 flex-shrink-0 ${plan.popular ? 'bg-teal/30 text-teal-mid' : 'bg-teal-light text-teal'}`}>✓</span>
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+                {plan.planId && <CheckoutButton plan={plan.planId} interval={interval} label={`Subscribe to ${plan.name} →`} />}
+              </div>
+              );
+            })}
+          </div>
+
+          <OneTimeServices services={ONE_TIME_SERVICES} />
 
           {/* Calendly Embed */}
           <div className="mt-12 bg-white border border-rule rounded-xl p-8 text-center">
-            <h2 className="font-serif text-[2rem] text-ink mb-4">Book Your Free Strategy Call</h2>
+            <h2 className="font-serif text-[2rem] text-ink mb-4">Prefer to talk first? Book a free strategy call</h2>
             <p className="text-mid mb-6 max-w-md mx-auto">Let&apos;s discuss your content needs and goals. We&apos;ll walk through options and find the perfect fit for your business.</p>
             <div className="bg-warm border border-rule rounded-lg p-6 mb-6">
               <div className="text-[0.85rem] text-mid mb-4">What we&apos;ll cover:</div>

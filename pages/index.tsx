@@ -1,15 +1,20 @@
+import { useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import PublishedWorkSection from '@/components/PublishedWorkSection';
 import Nav from '@/components/Nav';
 import Footer from '@/components/Footer';
 import ChatBot from '@/components/ChatBot';
+import CheckoutButton from '@/components/CheckoutButton';
+import BillingToggle from '@/components/BillingToggle';
+import { formatPlanPrice, type BillingInterval } from '@/lib/pricing';
 import Icon from '@/components/Icon';
 import { useReveal } from '@/components/useReveal';
 import { SITE, SERVICES, PRICING, HOW_IT_WORKS, PORTFOLIO_SAMPLES, POSITIONING, NICHES, THE_PROBLEM, PRESS, TESTIMONIALS } from '@/lib/config';
 
 export default function Home() {
   useReveal();
+  const [interval, setBillingInterval] = useState<BillingInterval>('monthly');
 
   return (
     <>
@@ -267,9 +272,12 @@ export default function Home() {
             <p className="text-[0.72rem] font-medium uppercase tracking-widest text-teal mb-2">Founding-client pricing</p>
             <h2 className="font-serif text-[clamp(1.9rem,3vw,2.8rem)] text-ink tracking-tight">Limited spots available.</h2>
             <p className="text-mid mt-3">These are founding-client rates — locked in permanently for early clients. Email sequence buildout and custom projects quoted separately.</p>
+            <div className="mt-6"><BillingToggle value={interval} onChange={setBillingInterval} /></div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mt-10 reveal" style={{ transitionDelay: '0.1s' }}>
-            {PRICING.map(plan => (
+            {PRICING.map(plan => {
+              const display = formatPlanPrice(plan, interval);
+              return (
               <div key={plan.name} className={`rounded-xl border p-7 flex flex-col relative transition-all hover:-translate-y-0.5 ${plan.popular ? 'bg-ink border-ink' : 'bg-warm border-rule hover:border-teal-mid'}`}>
                 {plan.popular && (
                   <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-teal text-white text-[0.68rem] font-semibold px-3 py-0.5 rounded-full uppercase tracking-wider whitespace-nowrap">
@@ -277,10 +285,10 @@ export default function Home() {
                   </span>
                 )}
                 <div className={`text-[0.72rem] font-semibold uppercase tracking-widest mb-2 ${plan.popular ? 'text-white/45' : 'text-mid'}`}>{plan.name}</div>
-                {plan.price && (
-                  <div className={`text-[2rem] font-serif font-medium mb-5 ${plan.popular ? 'text-white' : 'text-ink'}`}>{plan.price}</div>
+                {display && (
+                  <div className={`text-[2rem] font-serif font-medium mb-1 ${plan.popular ? 'text-white' : 'text-ink'}`}>{display.amount}</div>
                 )}
-                <div className={`text-[0.9rem] mb-5 ${plan.popular ? 'text-white/70' : 'text-mid'}`}>Founding-client rate — <span className={plan.popular ? 'text-white' : 'text-ink'}>book a call for your quote</span>.</div>
+                <div className={`text-[0.9rem] mb-5 ${plan.popular ? 'text-white/70' : 'text-mid'}`}>{display ? `Founding-client rate. ${display.note}` : 'Founding-client rate — book a call for your quote.'}</div>
                 <hr className={`border-t mb-5 ${plan.popular ? 'border-white/12' : 'border-rule'}`} />
                 <ul className="flex flex-col gap-2 flex-1 mb-6">
                   {plan.features.map(f => (
@@ -290,12 +298,28 @@ export default function Home() {
                     </li>
                   ))}
                 </ul>
-                <a href={SITE.calendly} target="_blank" rel="noopener noreferrer"
-                   className={`block text-center py-2.5 rounded-lg text-[0.88rem] font-medium transition-colors ${plan.popular ? 'bg-teal text-white hover:bg-teal-dark' : 'border border-rule text-ink hover:bg-ink hover:text-white hover:border-ink'}`}>
-                  Get founding-client pricing →
-                </a>
+                {plan.planId ? (
+                  <>
+                    <CheckoutButton
+                      plan={plan.planId}
+                      interval={interval}
+                      label={`Subscribe to ${plan.name} →`}
+                      className={`w-full block text-center py-2.5 rounded-lg text-[0.88rem] font-medium transition-colors disabled:opacity-60 ${plan.popular ? 'bg-teal text-white hover:bg-teal-dark' : 'border border-rule text-ink hover:bg-ink hover:text-white hover:border-ink'}`}
+                    />
+                    <a href={SITE.calendly} target="_blank" rel="noopener noreferrer"
+                       className={`block text-center mt-3 text-[0.8rem] ${plan.popular ? 'text-white/60 hover:text-white' : 'text-mid hover:text-ink'}`}>
+                      Questions first? Book a free call
+                    </a>
+                  </>
+                ) : (
+                  <a href={SITE.calendly} target="_blank" rel="noopener noreferrer"
+                     className={`block text-center py-2.5 rounded-lg text-[0.88rem] font-medium transition-colors ${plan.popular ? 'bg-teal text-white hover:bg-teal-dark' : 'border border-rule text-ink hover:bg-ink hover:text-white hover:border-ink'}`}>
+                    Get founding-client pricing →
+                  </a>
+                )}
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>

@@ -62,9 +62,26 @@ export interface Service {
 export interface PricingPlan {
   name: string;
   price?: string;
+  /** Monthly price in whole US dollars; quarterly is derived (lib/pricing.ts). */
+  monthlyPrice?: number;
+  /** Stripe plan key; when set, the plan card shows a Subscribe button. */
+  planId?: 'chess' | 'growth';
   features: string[];
   popular?: boolean;
   chessHub?: boolean;
+}
+
+/** A one-time service sold on the site (Stripe Checkout, payment mode). */
+export interface OneTimeService {
+  id: 'single-post' | 'tournament-recap' | 'player-spotlight' | 'game-annotation';
+  name: string;
+  description: string;
+  /**
+   * Price per item in whole US dollars. This is also what Stripe charges:
+   * the server builds the Checkout line item from it, never from the browser.
+   * Leave undefined to show "Ask for a price" instead of a Buy button.
+   */
+  price?: number;
 }
 
 export interface PortfolioSampleSection {
