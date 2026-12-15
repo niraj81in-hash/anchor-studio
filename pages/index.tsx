@@ -1,5 +1,6 @@
 import Head from 'next/head';
 import Link from 'next/link';
+import PublishedWorkSection from '@/components/PublishedWorkSection';
 import Nav from '@/components/Nav';
 import Footer from '@/components/Footer';
 import ChatBot from '@/components/ChatBot';
@@ -210,6 +211,9 @@ export default function Home() {
           ))}
         </div>
       </section>
+
+      {/* ── PUBLISHED WORK ─────────────────────────────────────────── */}
+      <PublishedWorkSection />
 
       {/* ── PORTFOLIO / SAMPLE WORK ───────────────────────────────── */}
       <section className="bg-white py-20 px-[6%]" id="portfolio">
