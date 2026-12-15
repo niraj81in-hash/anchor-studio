@@ -132,6 +132,22 @@ const response = await fetch('https://www.getanchorstudio.com/api/generate', {
 const { content } = await response.json();
 ```
 
+**Player spotlight** (`type: 'player-spotlight'`): only `data.player` is required. Optional fields: `title`, `rating`, `previousRating`, `peakRating` (numbers), `achievements` (string[]), `recentGames` (games as above, used for a W/D/L record), `bio`, and `quote`. The model is told to use only these facts and never to invent a quote; a missing `player` or a non-numeric rating returns 400.
+
+```typescript
+body: JSON.stringify({
+  type: 'player-spotlight',
+  club: 'Edison Chess Club',
+  data: {
+    player: 'Aiden Torres',
+    rating: 721,
+    previousRating: 621,
+    achievements: ['First rated win at the Spring Open'],
+    quote: 'Now I just want to see what I missed.',
+  },
+}),
+```
+
 ---
 
 ## Key decisions
