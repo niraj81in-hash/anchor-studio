@@ -12,7 +12,7 @@ npm run type-check   # TypeScript check without emitting (tsc --noEmit)
 npm test             # Jest unit tests (with coverage)
 ```
 
-Jest tests live in `__tests__/` (run with `npm test`) and cover the security helpers (`lib/security`), the `/api/chat` and `/api/generate` routes, and the ErrorBoundary. Type-checking plus these tests are the correctness gates.
+Jest tests live in `__tests__/` (run with `npm test`) and cover the security helpers (`lib/security`), the chess-hub prompt builders (`lib/chess-hub`), the `/api/chat` and `/api/generate` routes, and the ErrorBoundary. Type-checking plus these tests are the correctness gates.
 
 ## Environment setup
 
@@ -37,7 +37,7 @@ Copy `.env.local.example` to `.env.local` and fill in:
 ### Claude / AI layer
 
 - `lib/anthropic.ts` — instantiates the Anthropic client once, exports `chat()` (Haiku, 400 tokens, for the chatbot) and `generateContent()` (Sonnet, for long-form content). Contains `ANCHOR_STUDIO_SYSTEM` — the chatbot's persona prompt (does NOT quote specific prices).
-- `lib/chess-hub.ts` — builds chess-specific prompts and calls `generateContent()`. Contains one exported function per `ContentType`: `generateNewsletter`, `annotateGame`, `generateTournamentRecap`, `generateSocialPost`, `generateLesson`.
+- `lib/chess-hub.ts` — builds chess-specific prompts and calls `generateContent()`. Contains one exported function per `ContentType`: `generateNewsletter`, `annotateGame`, `generateTournamentRecap`, `generatePlayerSpotlight`, `generateSocialPost`, `generateLesson`.
 
 All Claude calls are **server-side only**. `ANTHROPIC_API_KEY` never reaches the browser.
 

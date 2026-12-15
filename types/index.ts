@@ -34,6 +34,31 @@ export interface GenerateResponse {
   error?: string;
 }
 
+// ── Player spotlight input (type: 'player-spotlight') ────────────────
+// Only `player` is required. Everything else is optional and, when given,
+// is the ONLY source of facts the model may use — it is told never to invent
+// ratings, results, achievements or quotes about a real person.
+export interface PlayerSpotlightData {
+  /** Player's name as it should appear in print. */
+  player: string;
+  /** Chess title or honorific, e.g. "NM", "Life Master", "Club champion". */
+  title?: string;
+  /** Current rating. */
+  rating?: number;
+  /** Rating at the start of the period, used to describe progress. */
+  previousRating?: number;
+  /** Peak rating, if notable. */
+  peakRating?: number;
+  /** Short factual achievements, e.g. "Won the U1200 section at the Spring Open". */
+  achievements?: string[];
+  /** Recent games involving the player; used for a W/D/L record and highlights. */
+  recentGames?: ChessGame[];
+  /** Short background supplied by the club (school, grade, years playing...). */
+  bio?: string;
+  /** A real quote from the player. Used verbatim; never invented. */
+  quote?: string;
+}
+
 // ── chess-club-hub game types (mirrors db.js structure) ─────────────
 export interface ChessGame {
   id: string;
