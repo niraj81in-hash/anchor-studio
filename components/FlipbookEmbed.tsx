@@ -12,8 +12,8 @@ interface Props {
 }
 
 /**
- * Embeds a live Heyzine flipbook. Always renders a plain link underneath so the
- * piece is still reachable if the frame is blocked or slow to load.
+ * Embeds a live Heyzine flipbook. Always renders a plain link to the client's
+ * article underneath, so the piece is still reachable if the frame is blocked.
  */
 export default function FlipbookEmbed({ src, title, fallbackUrl, fallbackLabel }: Props) {
   const allowed = isAllowedEmbedUrl(src);
@@ -39,7 +39,6 @@ export default function FlipbookEmbed({ src, title, fallbackUrl, fallbackLabel }
         </div>
       )}
       <figcaption className="mt-3 text-center text-[0.85rem] text-mid">
-        Flipbook not loading?{' '}
         <a
           href={fallbackUrl}
           target="_blank"

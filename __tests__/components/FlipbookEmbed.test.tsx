@@ -22,8 +22,10 @@ describe('FlipbookEmbed', () => {
     expect(sandbox).not.toContain('allow-top-navigation');
   });
 
-  it('always shows a fallback link that opens in a new tab safely', () => {
+  it('always shows a link to the article that opens in a new tab safely', () => {
     render(<FlipbookEmbed {...props} />);
+    // The link sits under a working flipbook too, so it must not say the flipbook failed.
+    expect(screen.queryByText(/not loading/i)).toBeNull();
     const link = screen.getByRole('link', { name: /Read it on NJSCF's site/ });
     expect(link).toHaveAttribute('href', props.fallbackUrl);
     expect(link).toHaveAttribute('target', '_blank');
