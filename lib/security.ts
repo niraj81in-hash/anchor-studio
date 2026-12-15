@@ -3,40 +3,102 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 // ── Rate Limiting ────────────────────────────────────────────────
 // Durable, serverless-safe rate limiting.
 //
-// On Vercel (and any serverless platform) each invocation may run in a fresh
-// instance, so an in-memory counter resets constantly and provides no real
-// protection. When Upstash Redis REST credentials are present we use a shared
-// Redis counter so limits hold across every instance. Without them we fall
-// back to the in-memory store for local dev and log a one-time warning.
-const RATE_LIMIT_WINDOW = 60 * 1000; // 1 minute
-const RATE_LIMIT_MAX_REQUESTS = 30;
-const RATE_LIMIT_WINDOW_SECONDS = Math.ceil(RATE_LIMIT_WINDOW / 1000);
+// On Vercel each invocation may run in a fresh instance, so an in-memory
+// counter resets constantly and gives no real protection. When Upstash Redis
+// REST credentials are present we use a shared Redis counter so limits hold
+// across every instance. Without them we fall back to a per-instance
+// in-memory store (fine for local dev) and log a warning.
+//
+// Credentials are accepted under either naming scheme:
+//   UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN  (Upstash console)
+//   KV_REST_API_URL        / KV_REST_API_TOKEN         (Vercel Marketplace)
+//
+// Limits are per bucket (one per endpoint) so heavy use of one endpoint
+// doesn't lock a visitor out of another:
+//   chat      10 requests / minute / IP     (RATE_LIMIT_CHAT_PER_MINUTE)
+//   generate  30 requests / minute / IP     (RATE_LIMIT_GENERATE_PER_MINUTE)
+//   other     30 requests / minute / IP     (RATE_LIMIT_DEFAULT_PER_MINUTE)
+// plus a site-wide daily cap on the public chatbot, which per-IP limits
+// can't provide against many IPs at once:
+//   chat      1000 requests / UTC day, all visitors  (RATE_LIMIT_CHAT_DAILY_GLOBAL, 0 = off)
+//
+// Failure mode: fail-open. If Upstash is unreachable or slow (>1.5s) we log
+// the error and fall back to the in-memory limiter rather than taking the
+// site's chat down.
 
-const UPSTASH_URL = process.env.UPSTASH_REDIS_REST_URL;
-const UPSTASH_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
-const useUpstash = Boolean(UPSTASH_URL && UPSTASH_TOKEN);
+export type RateLimitBucket = 'chat' | 'generate' | (string & {});
+
+const RATE_LIMIT_WINDOW_SECONDS = 60;
+const DAY_SECONDS = 24 * 60 * 60;
+const UPSTASH_TIMEOUT_MS = 1500;
+const MEMORY_SWEEP_THRESHOLD = 5000;
+
+const DEFAULT_PER_MINUTE: Record<string, number> = {
+  chat: 10,
+  generate: 30,
+  default: 30,
+};
+const DEFAULT_CHAT_DAILY_GLOBAL = 1000;
+
+function envInt(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (raw === undefined || raw.trim() === '') return fallback;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : fallback;
+}
+
+export function getPerMinuteLimit(bucket: RateLimitBucket): number {
+  if (bucket === 'chat') return envInt('RATE_LIMIT_CHAT_PER_MINUTE', DEFAULT_PER_MINUTE.chat);
+  if (bucket === 'generate') return envInt('RATE_LIMIT_GENERATE_PER_MINUTE', DEFAULT_PER_MINUTE.generate);
+  return envInt('RATE_LIMIT_DEFAULT_PER_MINUTE', DEFAULT_PER_MINUTE.default);
+}
+
+export function getChatDailyGlobalLimit(): number {
+  return envInt('RATE_LIMIT_CHAT_DAILY_GLOBAL', DEFAULT_CHAT_DAILY_GLOBAL);
+}
+
+// Read lazily so env changes (and tests) take effect without a module reload.
+export function getRateLimitStore(): { url: string; token: string } | null {
+  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+  if (!url || !token) return null;
+  return { url: url.replace(/\/+$/, ''), token };
+}
 
 let warnedInMemory = false;
 
 // In-memory fallback — per-instance only, NOT durable across serverless instances.
 const rateLimitStore: Map<string, { count: number; resetTime: number }> = new Map();
 
-export function getRateLimitKey(req: NextApiRequest): string {
-  return req.headers['x-forwarded-for']?.toString().split(',')[0] ||
-         req.socket.remoteAddress ||
-         'unknown';
+/** Test helper: clears the in-memory store and the one-time warning flag. */
+export function resetRateLimitMemory(): void {
+  rateLimitStore.clear();
+  warnedInMemory = false;
 }
 
-function checkRateLimitInMemory(key: string): boolean {
+export function getRateLimitKey(req: NextApiRequest): string {
+  const forwarded = req.headers['x-forwarded-for']?.toString().split(',')[0]?.trim();
+  return forwarded || req.socket?.remoteAddress || 'unknown';
+}
+
+function sweepExpired(now: number): void {
+  if (rateLimitStore.size < MEMORY_SWEEP_THRESHOLD) return;
+  rateLimitStore.forEach((entry, key) => {
+    if (now > entry.resetTime) rateLimitStore.delete(key);
+  });
+}
+
+function hitInMemory(key: string, limit: number, windowSeconds: number): boolean {
   const now = Date.now();
+  sweepExpired(now);
   const existing = rateLimitStore.get(key);
 
   if (!existing || now > existing.resetTime) {
-    rateLimitStore.set(key, { count: 1, resetTime: now + RATE_LIMIT_WINDOW });
-    return true;
+    rateLimitStore.set(key, { count: 1, resetTime: now + windowSeconds * 1000 });
+    return limit >= 1;
   }
 
-  if (existing.count >= RATE_LIMIT_MAX_REQUESTS) {
+  if (existing.count >= limit) {
     return false;
   }
 
@@ -45,57 +107,101 @@ function checkRateLimitInMemory(key: string): boolean {
 }
 
 // Atomic fixed-window counter via the Upstash REST pipeline:
-//   INCR  ratelimit:<key>          → current count in the window
-//   EXPIRE ratelimit:<key> N NX    → set TTL only on first hit (NX), so the
-//                                     window starts when the first request lands
-async function checkRateLimitUpstash(key: string): Promise<boolean> {
-  const redisKey = `ratelimit:${key}`;
-  const res = await fetch(`${UPSTASH_URL}/pipeline`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${UPSTASH_TOKEN}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify([
-      ['INCR', redisKey],
-      ['EXPIRE', redisKey, RATE_LIMIT_WINDOW_SECONDS, 'NX'],
-    ]),
-  });
+//   INCR   <key>          → current count in the window
+//   EXPIRE <key> N NX     → set TTL only on first hit, so the window starts
+//                           when the first request lands
+async function hitUpstash(
+  store: { url: string; token: string },
+  key: string,
+  limit: number,
+  windowSeconds: number,
+): Promise<boolean> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), UPSTASH_TIMEOUT_MS);
+  try {
+    const res = await fetch(`${store.url}/pipeline`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${store.token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify([
+        ['INCR', key],
+        ['EXPIRE', key, windowSeconds, 'NX'],
+      ]),
+      signal: controller.signal,
+    });
 
-  if (!res.ok) {
-    throw new Error(`Upstash responded ${res.status}`);
+    if (!res.ok) {
+      throw new Error(`Upstash responded ${res.status}`);
+    }
+
+    const data = (await res.json()) as Array<{ result?: number; error?: string }>;
+    const incr = data?.[0];
+    if (!incr || typeof incr.result !== 'number') {
+      throw new Error(`Unexpected Upstash response: ${JSON.stringify(data)}`);
+    }
+
+    return incr.result <= limit;
+  } finally {
+    clearTimeout(timer);
   }
-
-  const data = (await res.json()) as Array<{ result?: number; error?: string }>;
-  const incr = data[0];
-  if (!incr || typeof incr.result !== 'number') {
-    throw new Error(`Unexpected Upstash response: ${JSON.stringify(data)}`);
-  }
-
-  return incr.result <= RATE_LIMIT_MAX_REQUESTS;
 }
 
-export async function checkRateLimit(key: string): Promise<boolean> {
-  if (useUpstash) {
+async function hit(key: string, limit: number, windowSeconds: number): Promise<boolean> {
+  const store = getRateLimitStore();
+  if (store) {
     try {
-      return await checkRateLimitUpstash(key);
+      return await hitUpstash(store, key, limit, windowSeconds);
     } catch (err) {
       // Never let a rate-limiter outage take down the endpoint — degrade to
       // the in-memory limiter (per-instance) and surface the failure in logs.
       console.error('Rate limiter (Upstash) failed, falling back to in-memory:', err);
-      return checkRateLimitInMemory(key);
+      return hitInMemory(key, limit, windowSeconds);
     }
   }
 
   if (!warnedInMemory) {
     warnedInMemory = true;
-    console.warn(
+    const msg =
       'Rate limiting is using an in-memory store, which is NOT durable across ' +
-        'serverless instances. Set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN ' +
-        'for production-grade rate limiting.',
-    );
+      'serverless instances. Set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN ' +
+      '(or connect Upstash from the Vercel Marketplace) for real rate limiting.';
+    // Loud in production deployments, a gentle warning everywhere else.
+    if (process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production') {
+      console.error(msg);
+    } else {
+      console.warn(msg);
+    }
   }
-  return checkRateLimitInMemory(key);
+  return hitInMemory(key, limit, windowSeconds);
+}
+
+function utcDay(now = new Date()): string {
+  return now.toISOString().slice(0, 10);
+}
+
+/**
+ * Returns true if the request may proceed, false if it should get a 429.
+ *
+ * `key` identifies the client (see getRateLimitKey). `bucket` selects the
+ * limit; omit it for the default 30/min bucket.
+ */
+export async function checkRateLimit(key: string, bucket: RateLimitBucket = 'default'): Promise<boolean> {
+  const perMinute = getPerMinuteLimit(bucket);
+  const allowed = await hit(`ratelimit:${bucket}:${key}`, perMinute, RATE_LIMIT_WINDOW_SECONDS);
+  if (!allowed) return false;
+
+  // Site-wide daily cap on the public chatbot. Only requests that passed the
+  // per-IP check count, so one noisy client can't burn everyone's allowance.
+  if (bucket === 'chat') {
+    const daily = getChatDailyGlobalLimit();
+    if (daily > 0) {
+      return hit(`ratelimit:chat:global:${utcDay()}`, daily, DAY_SECONDS);
+    }
+  }
+
+  return true;
 }
 
 // ── Input Sanitization ──────────────────────────────────────────

@@ -36,26 +36,24 @@ export function validateEmail(email: string): boolean {
 
 ## 2. Rate Limiting
 
-### Configuration
-- **Window:** 60 seconds
-- **Max Requests:** 30 per client per minute
-- **Client ID:** IP address (from `x-forwarded-for` or socket)
+Rate limiting lives in `lib/security.ts` (`checkRateLimit(key, bucket)`), keyed by
+client IP (first `x-forwarded-for` address on Vercel).
 
-### Implementation
-```typescript
-export function checkRateLimit(key: string): boolean {
-  // Enforced on all API endpoints
-  // Returns 429 Too Many Requests when exceeded
-}
-```
+| Bucket | Default | Env override |
+|---|---|---|
+| `chat` (`/api/chat`) | 10 / minute / IP | `RATE_LIMIT_CHAT_PER_MINUTE` |
+| `chat`, site-wide | 1,000 / UTC day, all IPs | `RATE_LIMIT_CHAT_DAILY_GLOBAL` (0 = off) |
+| `generate` (`/api/generate`) | 30 / minute / IP | `RATE_LIMIT_GENERATE_PER_MINUTE` |
+| anything else | 30 / minute / IP | `RATE_LIMIT_DEFAULT_PER_MINUTE` |
 
-### Response
-```json
-{
-  "error": "Too many requests. Please try again later.",
-  "Retry-After": "60"
-}
-```
+- **Store:** Upstash Redis REST (atomic `INCR` + `EXPIRE NX`, fixed window), read from
+  `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` or the Vercel Marketplace names
+  `KV_REST_API_URL`/`KV_REST_API_TOKEN`. Without them, a per-instance in-memory store is
+  used, which does not protect a serverless deployment (an error is logged in production).
+- **Failure mode:** fail-open. Upstash errors or a >1.5s response fall back to the
+  in-memory limiter and are logged.
+- **Response:** `429` with `Retry-After: 60`; the chatbot shows a "slow down" message.
+- **Setup:** see [docs/RATE-LIMITING-SETUP.md](docs/RATE-LIMITING-SETUP.md).
 
 ## 3. API Authentication
 

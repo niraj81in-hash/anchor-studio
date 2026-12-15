@@ -11,6 +11,9 @@ const SUGGESTIONS = [
   'Book a free call',
 ];
 
+const RATE_LIMITED_MESSAGE =
+  "You're sending messages faster than I can keep up. Please wait a minute and try again, or email hello@getanchorstudio.com.";
+
 const UNAVAILABLE_MESSAGE =
   "I'm having trouble reaching the assistant right now. Please email hello@getanchorstudio.com and I'll get right back to you — or book a free call anytime.";
 
@@ -71,6 +74,12 @@ export default function ChatBot() {
         signal: AbortSignal.timeout(30000), // 30s timeout
       });
       
+      if (res.status === 429) {
+        // Rate limited: tell the visitor to slow down instead of implying an outage.
+        setMessages(prev => [...prev, { role: 'assistant', content: RATE_LIMITED_MESSAGE }]);
+        return;
+      }
+
       if (!res.ok) {
         throw new Error(`API error: ${res.status}`);
       }
