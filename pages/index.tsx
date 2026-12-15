@@ -3,6 +3,7 @@ import Link from 'next/link';
 import Nav from '@/components/Nav';
 import Footer from '@/components/Footer';
 import ChatBot from '@/components/ChatBot';
+import CheckoutButton from '@/components/CheckoutButton';
 import Icon from '@/components/Icon';
 import { useReveal } from '@/components/useReveal';
 import { SITE, SERVICES, PRICING, HOW_IT_WORKS, PORTFOLIO_SAMPLES, POSITIONING, NICHES, THE_PROBLEM, PRESS, TESTIMONIALS } from '@/lib/config';
@@ -276,7 +277,7 @@ export default function Home() {
                 {plan.price && (
                   <div className={`text-[2rem] font-serif font-medium mb-5 ${plan.popular ? 'text-white' : 'text-ink'}`}>{plan.price}</div>
                 )}
-                <div className={`text-[0.9rem] mb-5 ${plan.popular ? 'text-white/70' : 'text-mid'}`}>Founding-client rate — <span className={plan.popular ? 'text-white' : 'text-ink'}>book a call for your quote</span>.</div>
+                <div className={`text-[0.9rem] mb-5 ${plan.popular ? 'text-white/70' : 'text-mid'}`}>Founding-client rate, billed monthly. <span className={plan.popular ? 'text-white' : 'text-ink'}>Cancel anytime</span>.</div>
                 <hr className={`border-t mb-5 ${plan.popular ? 'border-white/12' : 'border-rule'}`} />
                 <ul className="flex flex-col gap-2 flex-1 mb-6">
                   {plan.features.map(f => (
@@ -286,10 +287,24 @@ export default function Home() {
                     </li>
                   ))}
                 </ul>
-                <a href={SITE.calendly} target="_blank" rel="noopener noreferrer"
-                   className={`block text-center py-2.5 rounded-lg text-[0.88rem] font-medium transition-colors ${plan.popular ? 'bg-teal text-white hover:bg-teal-dark' : 'border border-rule text-ink hover:bg-ink hover:text-white hover:border-ink'}`}>
-                  Get founding-client pricing →
-                </a>
+                {plan.planId ? (
+                  <>
+                    <CheckoutButton
+                      plan={plan.planId}
+                      label={`Subscribe to ${plan.name} →`}
+                      className={`w-full block text-center py-2.5 rounded-lg text-[0.88rem] font-medium transition-colors disabled:opacity-60 ${plan.popular ? 'bg-teal text-white hover:bg-teal-dark' : 'border border-rule text-ink hover:bg-ink hover:text-white hover:border-ink'}`}
+                    />
+                    <a href={SITE.calendly} target="_blank" rel="noopener noreferrer"
+                       className={`block text-center mt-3 text-[0.8rem] ${plan.popular ? 'text-white/60 hover:text-white' : 'text-mid hover:text-ink'}`}>
+                      Questions first? Book a free call
+                    </a>
+                  </>
+                ) : (
+                  <a href={SITE.calendly} target="_blank" rel="noopener noreferrer"
+                     className={`block text-center py-2.5 rounded-lg text-[0.88rem] font-medium transition-colors ${plan.popular ? 'bg-teal text-white hover:bg-teal-dark' : 'border border-rule text-ink hover:bg-ink hover:text-white hover:border-ink'}`}>
+                    Get founding-client pricing →
+                  </a>
+                )}
               </div>
             ))}
           </div>

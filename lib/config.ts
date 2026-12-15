@@ -31,6 +31,8 @@ export const SERVICES: Service[] = [
 export const PRICING: PricingPlan[] = [
   {
     name: 'Chess',
+    price: '$400/mo',
+    planId: 'chess',
     features: [
       'Monthly club newsletter',
       '4 tournament recap posts',
@@ -41,6 +43,8 @@ export const PRICING: PricingPlan[] = [
   },
   {
     name: 'Growth',
+    price: '$900/mo',
+    planId: 'growth',
     popular: true,
     features: [
       '8 SEO blog posts/month',
@@ -248,7 +252,7 @@ export const POSITIONING = {
 } as const;
 
 export const COMPARE_ROWS = [
-  { label: 'Monthly cost',              agency: '$3,000–$10,000', freelancer: '$500–$1,500', anchor: 'Custom — Book a Call'      },
+  { label: 'Monthly cost',              agency: '$3,000–$10,000', freelancer: '$500–$1,500', anchor: 'From $400/mo'             },
   { label: 'Turnaround',                agency: '1–2 weeks',      freelancer: '3–7 days',    anchor: '1–3 days'         },
   { label: 'AI-accelerated',            agency: 'Rarely',         freelancer: 'Sometimes',   anchor: 'Always'           },
   { label: 'Brand voice matching',      agency: 'Yes',            freelancer: 'Sometimes',   anchor: 'Always'           },

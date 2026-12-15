@@ -186,6 +186,7 @@ Automated (run with `npm test`):
 - `__tests__/pages/api/checkout.test.ts` — method/size/rate limits, unknown plans, missing config, session parameters, client-supplied prices ignored, Host header ignored, no Stripe error leakage.
 - `__tests__/pages/api/stripe-webhook.test.ts` — real Stripe signatures (no network): valid, forged, tampered, replayed, missing secret, handler failure, body size cap.
 - `__tests__/components/CheckoutButton.test.tsx` — redirect, loading state, error state.
+- `__tests__/pages/pricing.test.tsx` — each plan shows its price and Subscribe button; call booking still offered.
 
 Manual, in Stripe **test mode** on a Vercel preview, before release:
 1. Set the Stripe env vars on the preview environment only (test keys and test Price IDs).
@@ -196,4 +197,5 @@ Manual, in Stripe **test mode** on a Vercel preview, before release:
 6. Press back on Stripe's page → lands on `/checkout/cancel`, no charge.
 7. Cancel the test subscription in the Dashboard → webhook logs `subscription_cancelled`.
 8. `stripe trigger invoice.payment_failed` → webhook logs `payment_failed`.
-9. Only after all pass: add live keys and live Price IDs to Production.
+9. Check the prices shown on /pricing and the homepage match the Stripe Prices.
+10. Only after all pass: add live keys and live Price IDs to Production.

@@ -62,6 +62,8 @@ export interface Service {
 export interface PricingPlan {
   name: string;
   price?: string;
+  /** Stripe plan key; when set, the plan card shows a Subscribe button. */
+  planId?: 'chess' | 'growth';
   features: string[];
   popular?: boolean;
   chessHub?: boolean;

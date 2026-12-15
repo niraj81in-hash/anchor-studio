@@ -36,7 +36,7 @@ Copy `.env.local.example` to `.env.local` and fill in:
 
 `lib/config.ts` owns all site copy — services, niches, comparison table, founder bio, how-it-works steps. Pages import from here; never hardcode content in page files.
 
-**Pricing Information**: All pricing details are now stored in `/internal/pricing-reference.md` (internal-only, not deployed). Public-facing pages use CTAs like "Book a Free Strategy Call" or "Get a Custom Quote" instead of displaying prices. The `/pricing` page contains a Calendly embed for requesting custom quotes.
+**Pricing Information**: The Chess and Growth monthly plans show their founding-client prices publicly (`PRICING` in `lib/config.ts`) with Subscribe buttons that open Stripe Checkout. The displayed `price` text must match the Stripe Price behind `STRIPE_PRICE_CHESS` / `STRIPE_PRICE_GROWTH`; Stripe charges the Price, not the text. Custom projects are still quoted on a call, and `/pricing` keeps the Calendly booking as the alternative.
 
 ### Claude / AI layer
 
