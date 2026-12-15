@@ -8,6 +8,8 @@ export const BILLING_INTERVALS = ['monthly', 'quarterly'] as const;
 export type BillingInterval = (typeof BILLING_INTERVALS)[number];
 
 export const QUARTERLY_DISCOUNT = 0.2; // 20% off when billed every 3 months
+export const RUSH_SURCHARGE = 0.25;    // +25% per item for rush delivery
+export const MAX_SERVICE_QUANTITY = 10;
 
 export function isBillingInterval(value: unknown): value is BillingInterval {
   return typeof value === 'string' && (BILLING_INTERVALS as readonly string[]).includes(value);
@@ -39,4 +41,22 @@ export function formatPlanPrice(plan: PricingPlan, interval: BillingInterval): P
     };
   }
   return { amount: `${usd(plan.monthlyPrice)}/mo`, note: 'Billed monthly. Cancel anytime.' };
+}
+
+/** Rush fee per item, in cents (exactly 25%, e.g. $125 gives 3125). */
+export function rushFeeCents(price: number): number {
+  return Math.round(price * 100 * RUSH_SURCHARGE);
+}
+
+/** Order total for a one-time service, in cents. */
+export function serviceTotalCents(price: number, quantity: number, rush: boolean): number {
+  return (price * 100 + (rush ? rushFeeCents(price) : 0)) * quantity;
+}
+
+/** "$125" for whole dollars, "$156.25" otherwise. */
+export function formatUsdCents(cents: number): string {
+  const dollars = cents / 100;
+  return Number.isInteger(dollars)
+    ? usd(dollars)
+    : `$${dollars.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }

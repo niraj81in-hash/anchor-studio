@@ -5,8 +5,9 @@ import Footer from '@/components/Footer';
 import ChatBot from '@/components/ChatBot';
 import CheckoutButton from '@/components/CheckoutButton';
 import BillingToggle from '@/components/BillingToggle';
+import OneTimeServices from '@/components/OneTimeServices';
 import { formatPlanPrice, type BillingInterval } from '@/lib/pricing';
-import { SITE, PRICING } from '@/lib/config';
+import { SITE, PRICING, ONE_TIME_SERVICES } from '@/lib/config';
 
 export default function Pricing() {
   const [interval, setBillingInterval] = useState<BillingInterval>('monthly');
@@ -57,6 +58,8 @@ export default function Pricing() {
               );
             })}
           </div>
+
+          <OneTimeServices services={ONE_TIME_SERVICES} />
 
           {/* Calendly Embed */}
           <div className="mt-12 bg-white border border-rule rounded-xl p-8 text-center">

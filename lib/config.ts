@@ -1,4 +1,4 @@
-import type { Service, PricingPlan, PortfolioSample, Testimonial } from '@/types';
+import type { Service, PricingPlan, PortfolioSample, Testimonial, OneTimeService } from '@/types';
 
 export const SITE = {
   name:        'Anchor Studio',
@@ -54,6 +54,16 @@ export const PRICING: PricingPlan[] = [
       'Cancel anytime',
     ],
   },
+];
+
+// One-time services, bought per item. Rush delivery adds RUSH_SURCHARGE
+// (lib/pricing.ts). An item without a `price` shows "Ask for a price" and
+// can't be bought online.
+export const ONE_TIME_SERVICES: OneTimeService[] = [
+  { id: 'single-post',       name: 'Single post',       price: 75, description: 'One social or blog post written in your voice.' },
+  { id: 'tournament-recap',  name: 'Tournament recap',  price: 125, description: 'Results, standout games and photos turned into a recap families will read.' },
+  { id: 'player-spotlight',  name: 'Player spotlight',  price: 100, description: 'A profile of one player, coach or volunteer.' },
+  { id: 'game-annotation',   name: 'Game annotation',   price: 125, description: 'One game annotated by a National Master, ready to publish.' },
 ];
 
 export const NICHES = [

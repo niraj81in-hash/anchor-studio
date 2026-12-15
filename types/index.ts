@@ -71,6 +71,19 @@ export interface PricingPlan {
   chessHub?: boolean;
 }
 
+/** A one-time service sold on the site (Stripe Checkout, payment mode). */
+export interface OneTimeService {
+  id: 'single-post' | 'tournament-recap' | 'player-spotlight' | 'game-annotation';
+  name: string;
+  description: string;
+  /**
+   * Price per item in whole US dollars. This is also what Stripe charges:
+   * the server builds the Checkout line item from it, never from the browser.
+   * Leave undefined to show "Ask for a price" instead of a Buy button.
+   */
+  price?: number;
+}
+
 export interface PortfolioSampleSection {
   heading?: string;
   body: string;

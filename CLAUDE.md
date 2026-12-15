@@ -52,6 +52,7 @@ All Claude calls are **server-side only**. `ANTHROPIC_API_KEY` never reaches the
 - `pages/api/chat.ts` — chatbot proxy. Accepts `POST { messages: Message[] }`, strips history to last 10 turns, returns `{ reply }`. Used by `ChatBot.tsx`.
 - `pages/api/generate.ts` — chess-club-hub content endpoint. Accepts `POST { type: ContentType, club: string, data: {...} }`, dispatches to the matching `lib/chess-hub.ts` function. Called by the external chess-club-hub platform.
 - `pages/api/checkout.ts` — Stripe Checkout. Accepts `POST { plan: 'chess' | 'growth', interval?: 'monthly' | 'quarterly' }`, creates a subscription Checkout session using the Price ID from env, returns `{ url }`. Prices are never taken from the client.
+- `pages/api/checkout-service.ts` — one-time purchases. Accepts `POST { service, quantity (1-10), rush }`, builds the Checkout line items from `ONE_TIME_SERVICES` in `lib/config.ts` (price in dollars) plus a 25% rush line per item, `mode: 'payment'`. Items without a `price` can't be bought. Custom quotes are sent as Stripe invoices from the Dashboard, not through the site.
 - `pages/api/stripe-webhook.ts` — verifies the Stripe signature on the raw body (body parser off) and hands events to `lib/stripe-events.ts`, which on a paid checkout emails `NOTIFY_EMAIL` and sends the client a welcome email with the onboarding questionnaire (`lib/email.ts`, Resend, idempotent per event).
 
 ### Type system

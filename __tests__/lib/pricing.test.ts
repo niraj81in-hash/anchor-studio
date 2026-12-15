@@ -1,4 +1,4 @@
-import { formatPlanPrice, isBillingInterval, quarterlyPerMonth, quarterlyTotal, QUARTERLY_DISCOUNT } from '@/lib/pricing';
+import { formatPlanPrice, isBillingInterval, quarterlyPerMonth, quarterlyTotal, QUARTERLY_DISCOUNT, RUSH_SURCHARGE, rushFeeCents, serviceTotalCents, formatUsdCents } from '@/lib/pricing';
 
 describe('lib/pricing', () => {
   it('gives 20% off on quarterly billing', () => {
@@ -23,5 +23,17 @@ describe('lib/pricing', () => {
     expect(isBillingInterval('monthly')).toBe(true);
     expect(isBillingInterval('quarterly')).toBe(true);
     expect(isBillingInterval('yearly')).toBe(false);
+  });
+
+  it('adds 25% per item for rush delivery', () => {
+    expect(RUSH_SURCHARGE).toBe(0.25);
+    expect(rushFeeCents(100)).toBe(2500);
+    expect(rushFeeCents(125)).toBe(3125);
+    expect(rushFeeCents(75)).toBe(1875);
+    expect(serviceTotalCents(125, 1, false)).toBe(12500);
+    expect(serviceTotalCents(125, 2, true)).toBe(31250);
+    expect(formatUsdCents(12500)).toBe('$125');
+    expect(formatUsdCents(31250)).toBe('$312.50');
+    expect(formatUsdCents(156250)).toBe('$1,562.50');
   });
 });

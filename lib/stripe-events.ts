@@ -6,6 +6,7 @@ import {
   oneLine,
   sendEmail,
 } from '@/lib/email';
+import { ONE_TIME_SERVICES } from '@/lib/config';
 
 // ── Stripe webhook event handling ────────────────────────────────────
 // Kept separate from the API route so it can be unit-tested without
@@ -16,7 +17,18 @@ export type HandledResult = { handled: boolean; action?: string; emails?: 'sent'
 const PLAN_NAMES: Record<string, string> = { chess: 'Chess', growth: 'Growth' };
 const INTERVAL_NAMES: Record<string, string> = { monthly: 'monthly', quarterly: 'quarterly' };
 
-function planLabel(metadata: Stripe.Metadata | null | undefined): string {
+function isServiceOrder(metadata: Stripe.Metadata | null | undefined): boolean {
+  return metadata?.kind === 'service';
+}
+
+/** e.g. "Growth plan (quarterly)" or "3 × Tournament recap, rush delivery". */
+export function orderLabel(metadata: Stripe.Metadata | null | undefined): string {
+  if (isServiceOrder(metadata)) {
+    const name = ONE_TIME_SERVICES.find(s => s.id === metadata?.service)?.name ?? 'One-time service';
+    const qty = Number.parseInt(metadata?.quantity ?? '1', 10);
+    const count = Number.isInteger(qty) && qty > 1 ? `${qty} × ` : '';
+    return `${count}${name}${metadata?.rush === 'true' ? ', rush delivery' : ''}`;
+  }
   const plan = PLAN_NAMES[metadata?.plan ?? ''] ?? 'Anchor Studio';
   const interval = INTERVAL_NAMES[metadata?.interval ?? ''] ?? 'monthly';
   return `${plan} plan (${interval})`;
@@ -27,11 +39,11 @@ export function buildInternalNotice(session: Stripe.Checkout.Session) {
   const email = session.customer_details?.email ?? 'Not given';
   const customer = typeof session.customer === 'string' ? session.customer : session.customer?.id ?? 'n/a';
   return {
-    subject: `New subscription: ${planLabel(session.metadata)}`,
+    subject: `${isServiceOrder(session.metadata) ? 'New order' : 'New subscription'}: ${orderLabel(session.metadata)}`,
     text: [
-      'A new client just subscribed through the website.',
+      isServiceOrder(session.metadata) ? 'A client just placed a one-time order through the website.' : 'A new client just subscribed through the website.',
       '',
-      `Plan: ${planLabel(session.metadata)}`,
+      `${isServiceOrder(session.metadata) ? 'Order' : 'Plan'}: ${orderLabel(session.metadata)}`,
       `Name: ${name}`,
       `Email: ${email}`,
       `Stripe customer: ${customer}`,
@@ -55,7 +67,9 @@ export function buildWelcomeEmail(session: Stripe.Checkout.Session) {
     text: [
       firstName ? `Hi ${firstName},` : 'Hi,',
       '',
-      `Thank you for subscribing to the ${planLabel(session.metadata)}. Your payment went through, and Stripe has sent your receipt separately.`,
+      isServiceOrder(session.metadata)
+        ? `Thank you for your order: ${orderLabel(session.metadata)}. Your payment went through, and Stripe has sent your receipt separately.`
+        : `Thank you for subscribing to the ${orderLabel(session.metadata)}. Your payment went through, and Stripe has sent your receipt separately.`,
       '',
       nextStep,
       '',
@@ -108,7 +122,7 @@ export async function handleStripeEvent(event: Stripe.Event): Promise<HandledRes
       if (session.payment_status !== 'paid') {
         return { handled: true, action: 'awaiting_payment' };
       }
-      console.info('New subscription', {
+      console.info(isServiceOrder(session.metadata) ? 'New order' : 'New subscription', {
         session: session.id,
         plan: session.metadata?.plan,
         interval: session.metadata?.interval,
@@ -117,7 +131,7 @@ export async function handleStripeEvent(event: Stripe.Event): Promise<HandledRes
       // Throws on an email failure, so the webhook returns 500 and Stripe
       // retries; idempotency keys stop anyone getting a duplicate.
       const emails = await sendSubscriptionEmails(event, session);
-      return { handled: true, action: 'subscription_started', emails };
+      return { handled: true, action: isServiceOrder(session.metadata) ? 'order_paid' : 'subscription_started', emails };
     }
 
     case 'invoice.payment_failed': {

@@ -55,4 +55,14 @@ describe('PRICING config', () => {
     const ids = sellable.map(p => p.planId);
     expect(new Set(ids).size).toBe(ids.length);
   });
+
+  it('lists the four one-time services at the agreed prices', async () => {
+    const { ONE_TIME_SERVICES } = await import('@/lib/config');
+    expect(ONE_TIME_SERVICES.map(s => [s.id, s.price])).toEqual([
+      ['single-post', 75],
+      ['tournament-recap', 125],
+      ['player-spotlight', 100],
+      ['game-annotation', 125],
+    ]);
+  });
 });

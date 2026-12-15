@@ -117,4 +117,15 @@ describe('lib/stripe-events', () => {
   it('ignores event types it does not handle', async () => {
     expect(await handleStripeEvent(event('charge.refunded', { id: 'ch_1' }))).toEqual({ handled: false });
   });
+
+  it('labels one-time orders and emails both sides', async () => {
+    const result = await handleStripeEvent(event('checkout.session.completed', paidSession({
+      metadata: { kind: 'service', service: 'tournament-recap', quantity: '3', rush: 'true' },
+    }), 'evt_order'));
+    expect(result).toEqual({ handled: true, action: 'order_paid', emails: 'sent' });
+    const [internal, welcome] = sent();
+    expect(internal.body.subject).toBe('New order: 3 × Tournament recap, rush delivery');
+    expect(internal.body.text).toContain('Order: 3 × Tournament recap, rush delivery');
+    expect(welcome.body.text).toContain('Thank you for your order: 3 × Tournament recap, rush delivery.');
+  });
 });

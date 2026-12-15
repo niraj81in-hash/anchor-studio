@@ -187,13 +187,16 @@ Automated (run with `npm test`):
 - `__tests__/pages/api/stripe-webhook.test.ts` — real Stripe signatures (no network): valid, forged, tampered, replayed, missing secret, handler failure, body size cap.
 - `__tests__/components/CheckoutButton.test.tsx` — redirect, loading state, error state.
 - `__tests__/pages/pricing.test.tsx` — each plan shows its price and Subscribe button; quarterly toggle changes prices and checkout choice; call booking still offered.
-- `__tests__/lib/pricing.test.ts` — 20% quarterly discount math and price formatting.
+- `__tests__/lib/pricing.test.ts` — 20% quarterly discount, 25% rush fee in exact cents, price formatting.
+- `__tests__/pages/api/checkout-service.test.ts` — one-time orders: unknown items, quantity limits, rush validation, unpriced items refused, amounts from config only, rush line, no Stripe error leakage.
+- `__tests__/components/OneTimeServices.test.tsx` — total updates with quantity and rush, checkout request, "Ask for a price" fallback, errors.
 - `__tests__/lib/email.test.ts` — Resend request shape, idempotency key, missing key, provider errors, address checks.
 
 Manual, in Stripe **test mode** on a Vercel preview, before release:
 1. Set the Stripe env vars on the preview environment only (test keys and test Price IDs: monthly Prices every month, quarterly Prices every 3 months at $960 and $2,160). Set the Resend key, verify getanchorstudio.com in Resend, and set the onboarding questionnaire link.
 2. Run `stripe listen --forward-to <preview-url>/api/stripe-webhook` or add the preview URL as a test webhook endpoint.
-3. Subscribe to each plan with card `4242 4242 4242 4242` → lands on `/checkout/success`; webhook logs `subscription_started`.
+3. Subscribe to each plan with card `4242 4242 4242 4242` , monthly and quarterly, using an email you can read → lands on `/checkout/success`; hello@getanchorstudio.com gets the new-subscription notice and the test email gets the welcome email with the questionnaire link, once each.
+3b. Buy each one-time piece (quantity 2, with rush on one of them) → Stripe shows the right line items and total; hello@ gets a "New order" notice and the buyer gets the welcome email.
 4. Use card `4000 0000 0000 9995` (declined) → error shown on Stripe's page, no subscription created.
 5. Use card `4000 0025 0000 3155` (3D Secure) → authentication step completes.
 6. Press back on Stripe's page → lands on `/checkout/cancel`, no charge.
