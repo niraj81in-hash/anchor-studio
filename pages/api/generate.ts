@@ -47,7 +47,7 @@ export default async function handler(
 
   // Rate limiting
   const clientKey = getRateLimitKey(req);
-  if (!(await checkRateLimit(clientKey))) {
+  if (!(await checkRateLimit(clientKey, 'generate'))) {
     res.setHeader('Retry-After', '60');
     return res.status(429).json({ content: '', type: 'newsletter', error: 'Too many requests. Please try again later.' });
   }
